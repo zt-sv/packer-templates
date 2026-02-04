@@ -1,0 +1,23 @@
+---
+- name: Find subdirectories under the root directory
+  ansible.builtin.find:
+    path: /root
+    file_type: directory
+  register: root_subdirs
+
+- name: Remove subdirectories under the root directory
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: absent
+  loop: "{{ root_subdirs.files }}"
+  loop_control:
+    label: "{{ item.path }}"
+
+- name: Remove kickstart and anaconda files
+  ansible.builtin.file:
+    path: /root/{{ item }}
+    state: absent
+  loop:
+    - anaconda-ks.cfg
+    - ks-post.log
+    - original-ks.cfg

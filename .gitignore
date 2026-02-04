@@ -1,3 +1,6 @@
 .idea
+ansible/roles/rhel9_cis
+ansible/roles/rhel8_cis
+ansible/collections/*
 artifacts/*
 venv
