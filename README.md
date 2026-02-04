@@ -11,10 +11,7 @@ Tested with Rocky 8 and Rocky 9.
 ## Dependencies
 
 * [Hashicorp Packer](https://www.packer.io/downloads);
-* One of VMWare desktop hypervisors:
-  [VMware Fusion](https://www.vmware.com/products/fusion/overview.html) for OS X;
-  [VMware Workstation](https://www.vmware.com/products/workstation/overview.html) for Linux and Windows;
-  or [VMware Player](https://www.vmware.com/products/player/) for Linux;
+* One of [VMWare desktop hypervisors](https://www.vmware.com/products/desktop-hypervisor/workstation-and-fusion);
 * [VMware OVFTool](https://customerconnect.vmware.com/downloads/get-download?downloadGroup=OVFTOOL441);
 * [Python](https://www.python.org/downloads/).
 
