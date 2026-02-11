@@ -1,0 +1,50 @@
+---
+- name: Find VMware logs
+  ansible.builtin.find:
+    path: /var/log
+    file_type: file
+    patterns: vmware-*
+  register: vmware_logs
+
+- name: Remove VMware logs
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: absent
+  loop: "{{ vmware_logs.files }}"
+  loop_control:
+    label: "{{ item.path }}"
+
+- name: Find the Red Hat Subscription Manager logs
+  ansible.builtin.find:
+    path: /var/log/rhsm
+    file_type: any
+  register: rhsm_logs
+
+- name: Remove the Red Hat Subscription Manager logs
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: absent
+  loop: "{{ rhsm_logs.files }}"
+  loop_control:
+    label: "{{ item.path }}"
+
+- name: Remove anaconda logs
+  ansible.builtin.file:
+    path: /var/log/anaconda
+    state: absent
+
+- name: Clear /var/log/* files
+  block:
+    - name: Find all files in /var/log directory
+      ansible.builtin.find:
+        path: /var/log
+        file_type: file
+        recurse: true
+      register: var_log_files
+
+    - name: Cleanup logs
+      ansible.builtin.shell: cat /dev/null > {{ item.path }}
+      changed_when: false
+      loop: "{{ var_log_files.files }}"
+      loop_control:
+        label: "{{ item.path }}"

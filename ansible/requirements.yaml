@@ -1,0 +1,27 @@
+---
+roles:
+  - name: rhel9_cis
+    src: git+https://github.com/ansible-lockdown/RHEL9-CIS.git
+    scm: git
+    version: 2.1.0
+
+  - name: rhel8_cis
+    src: git+https://github.com/ansible-lockdown/RHEL8-CIS
+    scm: git
+    version: 3.2.2
+
+collections:
+  # https://galaxy.ansible.com/ui/repo/published/ansible/posix/
+  - name: ansible.posix
+    version: 2.1.0
+    source: https://galaxy.ansible.com
+
+  # https://galaxy.ansible.com/ui/repo/published/community/general/
+  - name: community.general
+    version: 11.4.4
+    source: https://galaxy.ansible.com
+
+  # https://galaxy.ansible.com/ui/repo/published/prometheus/prometheus/
+  - name: prometheus.prometheus
+    version: 0.27.5
+    source: https://galaxy.ansible.com

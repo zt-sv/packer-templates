@@ -1,0 +1,104 @@
+###########################
+# Kickstart Configuration #
+###########################
+
+cdrom
+
+### Setup repositories
+%{ for r in repo_list ~}
+repo --name="${r.name}" --baseurl="${r.url}"
+%{ endfor ~}
+
+### Performs the kickstart installation in text mode
+text
+
+### System language
+lang en_US.utf8
+
+### Sets the default keyboard type
+keyboard --vckeymap=us
+
+### Configure network information for target system
+network --bootproto=dhcp
+
+### Configure firewall settings for the system
+firewall --enabled
+
+### Sets up the authentication options for the system. The SSDD profile sets sha512 to hash passwords. Passwords are shadowed by default
+authselect select sssd
+
+### Skip EULA (include this for non-interactive install of subcription based EL)
+eula --agreed
+
+### Do not configure the X Window System
+skipx
+
+### System services
+services --enabled="NetworkManager,chronyd,sshd"
+
+### System timezone with ntp servers
+timezone ${guest_timezone} --utc --ntpservers=0.pool.ntp.org,1.pool.ntp.org,2.pool.ntp.org,3.pool.ntp.org
+
+### Lock root - user will not be able to log in from the console
+rootpw --lock
+
+### Add a user that can login and escalate privileges.
+user --name=${build_username} --plaintext --password=${build_password} --groups=wheel
+
+### Ensure SELinux State is Enforcing
+selinux --enforcing
+
+##########################
+###   Disk Partition   ###
+##########################
+clearpart --all --initlabel
+part /boot --fstype xfs --size=512 --ondisk sda
+part pv.01 --size=1 --grow --ondisk sda
+volgroup vg_root pv.01
+
+%{ for lv in lvm_layout ~}
+logvol ${lv.mountpoint} --fstype ${lv.fstype} --vgname vg_root --name ${lv.name} --size=${lv.size} %{ if length(lv.fsoptions) > 0 }--fsoptions='${join(",", lv.fsoptions)}'%{ endif }
+%{ endfor ~}
+
+
+##########################
+### Packages selection ###
+##########################
+%packages --ignoremissing --excludedocs
+@core --nodefaults
+%{ for package in install_packages ~}
+${package}
+%{ endfor ~}
+%{ for package in uninstall_packages ~}
+-${package}
+%{ endfor ~}
+%end
+
+# Disable KDump Kernel Crash Analyzer
+%addon com_redhat_kdump --disable
+%end
+
+########################
+###   Post install   ###
+########################
+%post --log=/root/ks-post.log
+#!/bin/bash
+
+# CCE-83857-3, CCE-83881-3, CCE-83891-2 - Add noexec, nodev, nosuid options to /dev/shm
+echo "none    /dev/shm    tmpfs   nosuid,nodev,noexec	  0 0" >> /etc/fstab
+
+echo "LANG=en_US.utf-8" >> /etc/environment
+echo "LC_ALL=en_US.utf-8" >> /etc/environment
+
+# Disable AllowZoneDrifting
+replace_or_append '/etc/firewalld/firewalld.conf' '^AllowZoneDrifting' 'no' '' '%s=%s'
+# Remove cockpit service
+firewall-offline-cmd --remove-service=cockpit
+
+echo "${build_username} ALL=(ALL) NOPASSWD: ALL" >> /etc/sudoers.d/${build_username}
+sed -i "s/^.*requiretty/#Defaults requiretty/" /etc/sudoers
+
+%end
+
+# Reboot after install
+reboot --eject

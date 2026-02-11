@@ -1,0 +1,114 @@
+---
+- name: Configure VM for CIS Benchmark
+  hosts: all
+  become: true
+  gather_facts: true
+  vars:
+    __authselect_custom_profile_name: custom-profile
+    __warning_banner: |
+          -- WARNING --
+          This system is for the use of authorized users only. Individuals
+          using this computer system without authority or in excess of their
+          authority are subject to having all their activities on this system
+          monitored and recorded by system personnel. Anyone using this
+          system expressly consents to such monitoring and is advised that
+          if such monitoring reveals possible evidence of criminal activity
+          system personal may provide the evidence of such monitoring to law
+          enforcement officials.
+    __auditd_max_log_file_action: rotate
+    __syslog: journald
+    __journald_systemmaxuse: 50M
+    __journald_systemkeepfree: 500M
+    __journald_runtimemaxuse: 50M
+    __journald_runtimekeepfree: 500M
+    __journald_maxfilesec: 5day
+    __sudo_timestamp_timeout: 5
+    __shell_session_timeout: 600
+  tasks:
+    - name: CIS Benchmark RHEL 8
+      vars:
+        # Disable rules
+        rhel8cis_rule_1_2_1: false # Ensure GPG keys are configured
+        rhel8cis_rule_1_3_1: false # Ensure bootloader password is set
+        rhel8cis_rule_4_3_4: false # Ensure users must provide password for escalation
+
+        rhel8cis_authselect_custom_profile_name: "{{ __authselect_custom_profile_name }}"
+        rhel8cis_warning_banner: "{{ __warning_banner }}"
+        rhel8cis_auditd_max_log_file_action: "{{ __auditd_max_log_file_action }}"
+        rhel8cis_syslog: "{{ __syslog }}"
+        rhel8cis_journald_systemmaxuse: "{{ __journald_systemmaxuse }}"
+        rhel8cis_journald_systemkeepfree: "{{ __journald_systemkeepfree }}"
+        rhel8cis_journald_runtimemaxuse: "{{ __journald_runtimemaxuse }}"
+        rhel8cis_journald_runtimekeepfree: "{{ __journald_runtimekeepfree }}"
+        rhel8cis_journald_maxfilesec: "{{ __journald_maxfilesec }}"
+        rhel8cis_sudo_timestamp_timeout: "{{ __sudo_timestamp_timeout }}"
+        rhel8cis_shell_session_timeout: "{{ __shell_session_timeout }}"
+      when:
+        - ansible_facts.os_family == 'RedHat' or ansible_facts.os_family == "Rocky"
+        - ansible_facts.distribution_major_version is version_compare('8', '==')
+      ansible.builtin.include_role:
+        name: rhel8_cis
+
+    - name: CIS Benchmark RHEL 9
+      vars:
+        # Disable rules
+        rhel9cis_rule_1_1_1_9: false # Ensure unused filesystems kernel modules are not available
+        rhel9cis_rule_1_2_1_1: false # Ensure GPG keys are configured
+        rhel9cis_rule_1_4_1: false # Ensure bootloader password is set
+        rhel9cis_rule_5_2_4: false # Ensure users must provide password for escalation
+
+        rhel9cis_authselect_custom_profile_name: "{{ __authselect_custom_profile_name }}"
+        rhel9cis_warning_banner: "{{ __warning_banner }}"
+        rhel9cis_auditd_max_log_file_action: "{{ __auditd_max_log_file_action }}"
+        rhel9cis_syslog: "{{ __syslog }}"
+        rhel9cis_journald_systemmaxuse: "{{ __journald_systemmaxuse }}"
+        rhel9cis_journald_systemkeepfree: "{{ __journald_systemkeepfree }}"
+        rhel9cis_journald_runtimemaxuse: "{{ __journald_runtimemaxuse }}"
+        rhel9cis_journald_runtimekeepfree: "{{ __journald_runtimekeepfree }}"
+        rhel9cis_journald_maxfilesec: "{{ __journald_maxfilesec }}"
+        rhel9cis_sudo_timestamp_timeout: "{{ __sudo_timestamp_timeout }}"
+        rhel9cis_shell_session_timeout: "{{ __shell_session_timeout }}"
+      when:
+        - ansible_facts.os_family == 'RedHat' or ansible_facts.os_family == "Rocky"
+        - ansible_facts.distribution_major_version is version_compare('9', '==')
+      ansible.builtin.include_role:
+        name: rhel9_cis
+
+- name: Install Prometheus Node Exporter
+  hosts: all
+  become: true
+  gather_facts: true
+  tags:
+    - node-exporter
+  tasks:
+    - name: Install node exporter
+      ansible.builtin.include_role:
+        name: prometheus.prometheus.node_exporter
+      vars:
+        node_exporter_version: 1.10.2
+        node_exporter_web_listen_address: "0.0.0.0:9100"
+        node_exporter_enabled_collectors:
+          - systemd
+          - processes
+  post_tasks:
+    - name: Collect facts about system services
+      ansible.builtin.service_facts:
+      register: services_state
+      changed_when: false
+
+    - name: Open node_exporter port
+      ansible.posix.firewalld:
+        port: 9100/tcp
+        zone: public
+        permanent: true
+        immediate: true
+        state: enabled
+      when:
+        - services_state.ansible_facts.services['firewalld.service'].state == 'running'
+
+- name: Cleanup VM
+  hosts: all
+  become: true
+  gather_facts: true
+  roles:
+    - cleanup

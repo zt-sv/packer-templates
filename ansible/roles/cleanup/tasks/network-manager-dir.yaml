@@ -1,0 +1,14 @@
+---
+- name: Find system-connections
+  ansible.builtin.find:
+    path: /etc/NetworkManager/system-connections
+    file_type: file
+  register: system_connections
+
+- name: Remove system-connections logs
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: absent
+  loop: "{{ system_connections.files }}"
+  loop_control:
+    label: "{{ item.path }}"
