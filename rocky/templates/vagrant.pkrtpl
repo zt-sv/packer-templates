@@ -1,0 +1,19 @@
+Vagrant.require_version '>= 2.3.7'
+
+Vagrant.configure('2') do |config|
+  config.ssh.username = '{{ build `User`}}'
+  config.ssh.password = '{{ build `Password`}}'
+  config.vm.synced_folder ".", "/vagrant", disabled: true
+  config.vm.communicator = 'ssh'
+
+  config.vm.post_up_message = <<WELCOME
+
+    ███████╗████████╗███████╗██╗   ██╗
+    ╚══███╔╝╚══██╔══╝██╔════╝██║   ██║
+      ███╔╝    ██║   ███████╗██║   ██║
+     ███╔╝     ██║   ╚════██║╚██╗ ██╔╝
+    ███████╗   ██║   ███████║ ╚████╔╝
+    ╚══════╝   ╚═╝   ╚══════╝  ╚═══╝
+
+WELCOME
+end

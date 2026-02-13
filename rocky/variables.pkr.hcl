@@ -23,6 +23,13 @@ variable "vmware_guest_os_type" {
   default     = "rhel9_64Guest"
 }
 
+# Run 'VBoxManage list ostypes' to view all available values
+variable "vbox_guest_os_type" {
+  description = "The guest operating system identifier for the virtual machine"
+  type        = string
+  default     = "RedHat9_64"
+}
+
 # Hardware configuration
 variable "cpus" {
   description = "The number of virtual CPUs cores for the virtual machine"
